@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一手私藏世界紅茶 - 公司團購點餐系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8f5f0;
+      color: #2c241b;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1ebe1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c7b6a1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a48e73;
+    }
+    .tea-gradient {
+      background: linear-gradient(135deg, #4a2c1d 0%, #734128 50%, #965734 100%);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header Banner -->
+  <header class="tea-gradient text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-100/20 border border-amber-200/30 flex items-center justify-center text-amber-200 shadow-inner">
+            <i class="fa-solid fa-mug-hot text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-black tracking-wide leading-tight">
+              一手私藏世界紅茶 <span class="text-amber-300 font-bold text-base sm:text-lg">團購點餐</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-amber-100/85 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+              <span><i class="fa-solid fa-location-dot mr-1"></i>鳳山中山西店</span>
+              <span><i class="fa-solid fa-phone mr-1"></i>07-7991992</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Stats & Navigation Pills -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="btn-scroll-menu" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition text-xs sm:text-sm font-medium flex items-center gap-1.5 border border-white/15">
+            <i class="fa-solid fa-list"></i>
+            <span>看菜單</span>
+          </button>
+          <button id="btn-scroll-summary" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 transition text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span>訂購統計</span>
+            <span id="header-total-cups" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-950 text-amber-100 text-[11px] leading-none">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- Status / Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Intro & Nickname Quick Bar -->
+    <section class="glass-card rounded-3xl p-4 sm:p-5 shadow-sm border border-amber-900/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-user-pen"></i>
+        </div>
+        <div class="flex-1">
+          <label for="global-nickname" class="block text-xs font-bold text-amber-900/70 uppercase tracking-wider mb-1">
+            您的暱稱（必填，方便統計與事後修改）
+          </label>
+          <input
+            type="text"
+            id="global-nickname"
+            placeholder="例如：小明、HR-Amy、工程部阿Ken"
+            class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-amber-900/20 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600/40 focus:border-amber-600 text-sm font-medium placeholder:text-stone-400 transition"
+          />
+        </div>
+      </div>
+
+      <!-- Mini Summary Dashboard -->
+      <div class="flex items-center gap-4 sm:gap-6 bg-amber-50/80 rounded-2xl px-4 py-3 border border-amber-900/10">
+        <div>
+          <div class="text-xs text-stone-500 font-medium">目前總杯數</div>
+          <div class="text-xl sm:text-2xl font-black text-amber-900"><span id="stat-total-cups">0</span> <span class="text-xs font-bold text-stone-500">杯</span></div>
+        </div>
+        <div class="h-8 w-px bg-amber-900/15"></div>
+        <div>
+          <div class="text-xs text-stone-500 font-medium">目前總金額</div>
+          <div class="text-xl sm:text-2xl font-black text-amber-700">$<span id="stat-total-amount">0</span></div>
+        </div>
+        <div class="h-8 w-px bg-amber-900/15"></div>
+        <div>
+          <div class="text-xs text-stone-500 font-medium">訂購人數</div>
+          <div class="text-xl sm:text-2xl font-black text-stone-700"><span id="stat-total-people">0</span> <span class="text-xs font-bold text-stone-500">人</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu Section -->
+    <section id="menu-section" class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-stone-800 flex items-center gap-2">
+            <span class="w-2 h-6 rounded-full bg-amber-700 inline-block"></span>
+            飲品菜單
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">點擊任一飲品卡片即可客製化冰塊、甜度、加料與數量</p>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="category-tabs">
+          <button data-category="ALL" class="cat-tab active px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition bg-amber-800 text-white shadow-sm">
+            全部飲品
+          </button>
+          <button data-category="milk" class="cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition bg-white text-stone-600 hover:bg-amber-50 border border-stone-200">
+            🥛 帶著乳牛環遊世界
+          </button>
+          <button data-category="tea" class="cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition bg-white text-stone-600 hover:bg-amber-50 border border-stone-200">
+            🍵 買張機票喝好茶
+          </button>
+          <button data-category="experiment" class="cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition bg-white text-stone-600 hover:bg-amber-50 border border-stone-200">
+            🍋 飛越世界的茶飲實驗
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu Grid Container -->
+      <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Toppings Legend Bar -->
+      <div class="bg-amber-100/60 border border-amber-900/10 rounded-2xl p-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-amber-950">
+        <span class="font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-plus-circle text-amber-700"></i>
+          可選加料：
+        </span>
+        <span class="bg-white/80 px-2.5 py-1 rounded-lg border border-amber-900/10 font-medium">寒天粉條 +$15</span>
+        <span class="bg-white/80 px-2.5 py-1 rounded-lg border border-amber-900/10 font-medium">珍珠 +$10</span>
+        <span class="bg-white/80 px-2.5 py-1 rounded-lg border border-amber-900/10 font-medium">琥珀茶凍 +$10</span>
+      </div>
+    </section>
+
+    <!-- Summary / Orders Table Section -->
+    <section id="summary-section" class="space-y-4 pt-2">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-stone-800 flex items-center gap-2">
+            <span class="w-2 h-6 rounded-full bg-emerald-700 inline-block"></span>
+            即時訂購統計表
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+            資料自動記憶於雲端，所有人都能即時看到最新紀錄，並點擊「修改」或「刪除」更新自己的訂單
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Search / Filter by Nickname -->
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+            <input
+              type="text"
+              id="filter-orders-input"
+              placeholder="搜尋暱稱或品名..."
+              class="pl-8 pr-3 py-2 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30 w-44 sm:w-52"
+            />
+          </div>
+
+          <button id="btn-copy-summary" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition shadow-sm">
+            <i class="fa-regular fa-copy"></i>
+            <span>複製訂購清單</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="orders-loading" class="bg-white rounded-3xl p-8 text-center border border-stone-200 shadow-sm">
+        <i class="fa-solid fa-circle-notch fa-spin text-2xl text-amber-700 mb-2"></i>
+        <p class="text-sm text-stone-500 font-medium">正在同步雲端訂購紀錄...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div id="orders-empty" class="hidden bg-white rounded-3xl p-10 text-center border border-stone-200 shadow-sm">
+        <div class="w-16 h-16 rounded-full bg-amber-50 text-amber-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+          <i class="fa-solid fa-mug-saucer"></i>
+        </div>
+        <h3 class="text-base font-bold text-stone-700">目前還沒有任何訂購紀錄</h3>
+        <p class="text-xs sm:text-sm text-stone-500 mt-1">快來點選上方的飲品，成為第一個開團的人吧！</p>
+      </div>
+
+      <!-- Table Card -->
+      <div id="orders-table-card" class="hidden bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-stone-100/80 border-b border-stone-200 text-stone-600 text-xs font-bold uppercase tracking-wider">
+                <th class="py-3.5 px-4">訂購人</th>
+                <th class="py-3.5 px-4">飲料品名</th>
+                <th class="py-3.5 px-4">冰塊 / 甜度</th>
+                <th class="py-3.5 px-4">加料 / 備註</th>
+                <th class="py-3.5 px-4 text-center">數量</th>
+                <th class="py-3.5 px-4 text-right">金額</th>
+                <th class="py-3.5 px-4 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody" class="divide-y divide-stone-100 text-sm">
+              <!-- Rendered by JS -->
+            </tbody>
+            <tfoot class="bg-amber-50/70 border-t-2 border-amber-200">
+              <tr>
+                <td colspan="4" class="py-4 px-4 font-bold text-amber-950 text-sm sm:text-base">
+                  合計總計
+                </td>
+                <td id="tfoot-total-cups" class="py-4 px-4 text-center font-black text-amber-950 text-base">
+                  0 杯
+                </td>
+                <td id="tfoot-total-amount" class="py-4 px-4 text-right font-black text-amber-700 text-lg">
+                  $0
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Grouped by Drink Summary (for easy ordering to the store!) -->
+      <div id="drink-aggregation-card" class="hidden bg-white rounded-3xl p-5 shadow-sm border border-stone-200">
+        <h3 class="text-sm font-bold text-stone-700 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-amber-700"></i>
+          品項彙整（方便打電話給店家叫單）
+        </h3>
+        <div id="drink-aggregation-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs sm:text-sm">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-10 py-6 text-center text-xs text-stone-400 border-t border-stone-200/70 bg-white/40">
+    <p>一手私藏世界紅茶（鳳山中山西店）團購輔助系統・資料即時雲端同步</p>
+  </footer>
+
+  <!-- Order Customization Modal -->
+  <div id="order-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
+      <!-- Modal Header -->
+      <div class="tea-gradient text-white px-5 py-4 flex items-start justify-between gap-3">
+        <div>
+          <span id="modal-category-badge" class="inline-block px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200 text-[11px] font-bold mb-1">
+            分類
+          </span>
+          <h3 id="modal-drink-name" class="text-xl font-black leading-tight">飲料名稱</h3>
+          <p id="modal-drink-desc" class="text-xs text-amber-100/85 mt-0.5"></p>
+        </div>
+        <button id="modal-close-btn" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Nickname inside Modal -->
+        <div>
+          <label for="modal-nickname" class="block text-xs font-bold text-stone-700 mb-1.5">
+            訂購人暱稱 <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="modal-nickname"
+            placeholder="請輸入您的暱稱"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-600/40 focus:border-amber-600 text-sm font-medium"
+          />
+        </div>
+
+        <!-- Ice Level -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-stone-700">冰塊量 <span class="text-rose-500">*</span></label>
+            <span id="modal-ice-hint" class="text-[11px] font-bold text-amber-700"></span>
+          </div>
+          <div id="modal-ice-options" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+            <!-- Buttons generated by JS -->
+          </div>
+        </div>
+
+        <!-- Sugar Level -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-stone-700">甜度 <span class="text-rose-500">*</span></label>
+            <span id="modal-sugar-hint" class="text-[11px] font-bold text-amber-700"></span>
+          </div>
+          <div id="modal-sugar-options" class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            <!-- Buttons generated by JS -->
+          </div>
+        </div>
+
+        <!-- Toppings -->
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1.5">加料（可複選）</label>
+          <div id="modal-toppings-options" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <!-- Checkboxes generated by JS -->
+          </div>
+        </div>
+
+        <!-- Quantity & Note -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">數量</label>
+            <div class="flex items-center border border-stone-300 rounded-xl overflow-hidden bg-stone-50">
+              <button type="button" id="qty-minus" class="w-10 h-10 flex items-center justify-center text-stone-600 hover:bg-stone-200 transition font-bold">
+                <i class="fa-solid fa-minus text-xs"></i>
+              </button>
+              <input type="number" id="modal-qty" value="1" min="1" max="50" readonly class="w-full text-center font-black text-stone-800 bg-transparent focus:outline-none text-base" />
+              <button type="button" id="qty-plus" class="w-10 h-10 flex items-center justify-center text-stone-600 hover:bg-stone-200 transition font-bold">
+                <i class="fa-solid fa-plus text-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="modal-note" class="block text-xs font-bold text-stone-700 mb-1.5">備註（選填）</label>
+            <input
+              type="text"
+              id="modal-note"
+              placeholder="例如：少吸管、分開裝..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-600/40 focus:border-amber-600 text-sm"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-4 bg-stone-50 border-t border-stone-200 flex items-center justify-between gap-4">
+        <div>
+          <div class="text-[11px] text-stone-500 font-medium">小計金額</div>
+          <div class="text-2xl font-black text-amber-800">$<span id="modal-subtotal">0</span></div>
+        </div>
+        <button id="modal-submit-btn" class="px-6 py-3 rounded-2xl tea-gradient text-white font-bold text-sm sm:text-base shadow-md hover:opacity-95 active:scale-[0.99] transition flex items-center gap-2">
+          <i class="fa-solid fa-check"></i>
+          <span id="modal-submit-text">確認加入訂單</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Delete Modal (No browser confirm()) -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4 text-xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 class="text-lg font-black text-stone-800">確定要刪除這筆訂單嗎？</h3>
+      <p id="delete-modal-desc" class="text-sm text-stone-500 mt-1.5 mb-5"></p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="delete-cancel-btn" class="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 font-bold text-sm hover:bg-stone-50 transition">
+          取消
+        </button>
+        <button id="delete-confirm-btn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+          確定刪除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- 1. Menu Data (Digitized directly from the uploaded menu image) ---
+    const CATEGORIES = {
+      milk: { label: '帶著乳牛環遊世界', note: '冰/溫/熱・私藏首選：微糖' },
+      tea: { label: '買張機票喝好茶', note: '冰/溫/熱・私藏首選：無糖/微糖' },
+      experiment: { label: '飛越世界的茶飲實驗', note: '限冷飲・私藏首選：微糖' }
+    };
+
+    const MENU_ITEMS = [
+      // 帶著乳牛環遊世界
+      { id: 'm1', category: 'milk', name: '阿薩姆茶拿鐵', price: 60, desc: '經典醇厚阿薩姆與鮮奶', iceRule: 'any', sugarRule: 'any' },
+      { id: 'm2', category: 'milk', name: '伯爵茶拿鐵', price: 60, desc: '佛手柑香氣與滑順鮮奶', iceRule: 'any', sugarRule: 'any' },
+      { id: 'm3', category: 'milk', name: '蜜斯茶拿鐵', price: 65, desc: '蜜桃果香紅茶拿鐵', iceRule: 'any', sugarRule: 'any' },
+      { id: 'm4', category: 'milk', name: '錫蘭珍珠茶拿鐵', price: 65, desc: '濃郁錫蘭拿鐵搭配Q彈珍珠', iceRule: 'any', sugarRule: 'any' },
+      { id: 'm5', category: 'milk', name: '琥珀粉條茶拿鐵', price: 70, desc: '滑順琥珀粉條與茶拿鐵', iceRule: 'any', sugarRule: 'any' },
+      { id: 'm6', category: 'milk', name: '紅玉茶拿鐵', price: 75, desc: '日月潭紅玉18號鮮奶茶', iceRule: 'any', sugarRule: 'any' },
+      { id: 'm7', category: 'milk', name: '德古拉茶拿鐵', price: 75, desc: '甜度固定，最少冰量微冰', iceRule: 'min_micro', sugarRule: 'fixed', tag: '甜度固定 / 最少微冰' },
+      { id: 'm8', category: 'milk', name: '私藏泰式奶茶', price: 75, desc: '固定糖度，最少冰量微冰', iceRule: 'min_micro', sugarRule: 'fixed', tag: '固定糖度 / 最少微冰' },
+      { id: 'm9', category: 'milk', name: '濃生乳太厚奶茶', price: 70, desc: '無糖/微糖，最少冰量微冰', iceRule: 'min_micro', sugarRule: 'none_or_micro', tag: '無糖/微糖 / 最少微冰' },
+      { id: 'm10', category: 'milk', name: '珍珠厚黑奶', price: 55, desc: '500cc/黑糖濃生乳，甜度冰塊固定', iceRule: 'fixed', sugarRule: 'fixed', tag: '甜度冰塊固定' },
+      { id: 'm11', category: 'milk', name: '獅子國紅寶石奶茶', price: 55, desc: '奶粉調製，最少冰量微冰', iceRule: 'min_micro', sugarRule: 'any', tag: '最少微冰' },
+      { id: 'm12', category: 'milk', name: '穗蒔蕎拿鐵', price: 75, desc: '無糖/微糖，清爽蕎麥鮮奶', iceRule: 'any', sugarRule: 'none_or_micro', tag: '無糖/微糖' },
+      { id: 'm13', category: 'milk', name: '暮莓奶茶', price: 65, desc: '無糖/微糖，最少冰量微冰', iceRule: 'min_micro', sugarRule: 'none_or_micro', tag: '無糖/微糖 / 最少微冰' },
+
+      // 買張機票喝好茶
+      { id: 't1', category: 'tea', name: '台灣魚池18號紅玉', price: 65, desc: '日月潭紅玉，茶感圓潤順口', iceRule: 'any', sugarRule: 'any' },
+      { id: 't2', category: 'tea', name: '一手琥珀凍紅茶', price: 55, desc: '寶石級琥珀茶凍飲，口口上癮', iceRule: 'any', sugarRule: 'any' },
+      { id: 't3', category: 'tea', name: '私藏仲夏夜紅茶', price: 50, desc: '茶師獨家研製，無糖佐餐首選', iceRule: 'any', sugarRule: 'any' },
+      { id: 't4', category: 'tea', name: '俄羅斯夏卡爾紅茶', price: 50, desc: '俄羅斯莓果薰製，蜜桃果香', iceRule: 'any', sugarRule: 'any' },
+      { id: 't5', category: 'tea', name: '英式格雷伯爵紅茶', price: 45, desc: '正統英式茶感，迷人佛手柑香氣', iceRule: 'any', sugarRule: 'any' },
+      { id: 't6', category: 'tea', name: '印度阿薩姆琥珀紅茶', price: 45, desc: '純正阿薩姆焦糖麥香，潤口甘甜', iceRule: 'any', sugarRule: 'any' },
+      { id: 't7', category: 'tea', name: '斯里蘭卡錫蘭紅茶', price: 35, desc: '頂級汀普拉紅茶，茶勁標準渾厚', iceRule: 'any', sugarRule: 'any' },
+      { id: 't8', category: 'tea', name: '台灣玉露綠茶', price: 35, desc: '嚴選台灣綠茶，四道薰花清香', iceRule: 'any', sugarRule: 'any' },
+      { id: 't9', category: 'tea', name: '台灣黑金烏龍茶', price: 35, desc: '頂級水仙種，碳培茶感', iceRule: 'any', sugarRule: 'any' },
+      { id: 't10', category: 'tea', name: '穗蒔蕎', price: 45, desc: '輕焙蕎麥茶，清爽無咖啡因 (無糖/微糖)', iceRule: 'any', sugarRule: 'none_or_micro', tag: '無糖/微糖 / 無咖啡因' },
+
+      // 飛越世界的茶飲實驗 (限冷飲)
+      { id: 'e1', category: 'experiment', name: '林檎之森', price: 70, desc: '無糖/微糖，最少冰量微冰 (限冷飲)', iceRule: 'cold_min_micro', sugarRule: 'none_or_micro', tag: '限冷飲 / 最少微冰' },
+      { id: 'e2', category: 'experiment', name: '檸龍雨(檸烏粉條)', price: 70, desc: '無糖/微糖，最少冰量微冰 (限冷飲)', iceRule: 'cold_min_micro', sugarRule: 'none_or_micro', tag: '限冷飲 / 最少微冰' },
+      { id: 'e3', category: 'experiment', name: '柚夕', price: 70, desc: '無糖/微糖，最少冰量微冰 (限冷飲)', iceRule: 'cold_min_micro', sugarRule: 'none_or_micro', tag: '限冷飲 / 最少微冰' },
+      { id: 'e4', category: 'experiment', name: '格雷冰果茶', price: 65, desc: '酸甜果香格雷冰果茶 (限冷飲)', iceRule: 'cold_only', sugarRule: 'any', tag: '限冷飲' },
+      { id: 'e5', category: 'experiment', name: '夏卡爾多多紅茶', price: 65, desc: '無糖/微糖，最少冰量微冰 (限冷飲)', iceRule: 'cold_min_micro', sugarRule: 'none_or_micro', tag: '限冷飲 / 最少微冰' },
+      { id: 'e6', category: 'experiment', name: '薔薇果釀紅', price: 65, desc: '固定糖度，最少冰量微冰 (限冷飲)', iceRule: 'cold_min_micro', sugarRule: 'fixed', tag: '固定糖度 / 最少微冰' },
+      { id: 'e7', category: 'experiment', name: '半島凍檸茶', price: 60, desc: '經典港式風味凍檸茶 (限冷飲)', iceRule: 'cold_only', sugarRule: 'any', tag: '限冷飲' },
+      { id: 'e8', category: 'experiment', name: '金檸龍', price: 60, desc: '檸檬與烏龍的清爽組合 (限冷飲)', iceRule: 'cold_only', sugarRule: 'any', tag: '限冷飲' },
+      { id: 'e9', category: 'experiment', name: '青檸玉露綠', price: 60, desc: '青檸與花香綠茶 (限冷飲)', iceRule: 'cold_only', sugarRule: 'any', tag: '限冷飲' },
+      { id: 'e10', category: 'experiment', name: '檸檬養樂多', price: 60, desc: '無糖/微糖，最少冰量微冰 (限冷飲)', iceRule: 'cold_min_micro', sugarRule: 'none_or_micro', tag: '限冷飲 / 最少微冰' },
+      { id: 'e11', category: 'experiment', name: '傲嬌玫瑰(果釀粉條)', price: 55, desc: '500cc/固糖，最少冰量微冰 (限冷飲)', iceRule: 'cold_min_micro', sugarRule: 'fixed', tag: '限冷飲 / 固定糖度' }
+    ];
+
+    const TOPPINGS = [
+      { id: 'konjac', name: '寒天粉條', price: 15 },
+      { id: 'pearl', name: '珍珠', price: 10 },
+      { id: 'amber_jelly', name: '琥珀茶凍', price: 10 }
+    ];
+
+    const ALL_ICE_OPTIONS = ['正常冰', '少冰', '微冰', '去冰', '常溫', '溫', '熱'];
+    const ALL_SUGAR_OPTIONS = ['全糖', '少糖', '半糖', '微糖', '無糖'];
+
+    // --- 2. State Management ---
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let ordersCollectionRef = null;
+    let useLocalStorage = false;
+    const LOCAL_STORAGE_KEY = 'yishou_drink_orders_v1';
+    let allOrders = []; // fetched from Firestore or localStorage
+    let activeCategory = 'ALL';
+    let filterKeyword = '';
+
+    // Modal state
+    let selectedDrink = null;
+    let editingOrderId = null;
+    let pendingDeleteOrderId = null;
+    let modalIce = '微冰';
+    let modalSugar = '微糖';
+    let modalToppings = [];
+
+    // --- 3. LocalStorage Helpers (Fallback when Firestore permissions are missing) ---
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        allOrders = raw ? JSON.parse(raw) : [];
+        allOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      } catch (e) {
+        console.error('LocalStorage load error:', e);
+        allOrders = [];
+      }
+      document.getElementById('orders-loading').classList.add('hidden');
+      renderOrders();
+    }
+
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(allOrders));
+      } catch (e) {
+        console.error('LocalStorage save error:', e);
+      }
+    }
+
+    // --- 4. Firebase Initialization (with automatic LocalStorage fallback) ---
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          throw new Error('Firebase config not found');
+        }
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+
+        if (!currentUser) {
+          throw new Error('No authenticated user');
+        }
+
+        // Strict public data path
+        ordersCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'drinkOrders');
+
+        // Real-time listener (NO orderBy/where to avoid index issues)
+        onSnapshot(
+          ordersCollectionRef,
+          (snapshot) => {
+            useLocalStorage = false;
+            allOrders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            // Sort in JS memory by createdAt descending (newest first)
+            allOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            document.getElementById('orders-loading').classList.add('hidden');
+            renderOrders();
+          },
+          (error) => {
+            console.warn('Firestore unavailable, switching to local storage:', error.message);
+            useLocalStorage = true;
+            loadFromLocalStorage();
+            showToast('雲端權限受限，已自動切換為本機記憶模式（可正常點餐與修改）。', 'info');
+          }
+        );
+      } catch (err) {
+        console.warn('Firebase init skipped, using local storage:', err.message);
+        useLocalStorage = true;
+        loadFromLocalStorage();
+      }
+    }
+
+    // --- 4. Helper Functions ---
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-stone-800' : 'bg-emerald-700';
+      const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+      el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 animate-fade-in pointer-events-auto`;
+      el.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getAllowedIceOptions(drink) {
+      switch (drink.iceRule) {
+        case 'fixed': return ['固定'];
+        case 'min_micro': return ['正常冰', '少冰', '微冰'];
+        case 'cold_only': return ['正常冰', '少冰', '微冰', '去冰'];
+        case 'cold_min_micro': return ['正常冰', '少冰', '微冰'];
+        default: return ALL_ICE_OPTIONS;
+      }
+    }
+
+    function getAllowedSugarOptions(drink) {
+      switch (drink.sugarRule) {
+        case 'fixed': return ['固定'];
+        case 'none_or_micro': return ['無糖', '微糖'];
+        default: return ALL_SUGAR_OPTIONS;
+      }
+    }
+
+    // --- 5. Render Menu ---
+    function renderMenu() {
+      const grid = document.getElementById('menu-grid');
+      const filtered = activeCategory === 'ALL'
+        ? MENU_ITEMS
+        : MENU_ITEMS.filter(item => item.category === activeCategory);
+
+      grid.innerHTML = filtered.map(item => {
+        const catColor = item.category === 'milk'
+          ? 'bg-amber-100 text-amber-800'
+          : item.category === 'tea'
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-sky-100 text-sky-800';
+        const catLabel = item.category === 'milk'
+          ? '鮮奶/奶茶'
+          : item.category === 'tea'
+          ? '純茶'
+          : '特調冷飲';
+
+        return `
+          <div
+            data-drink-id="${item.id}"
+            class="menu-card group bg-white rounded-2xl p-4 border border-stone-200/90 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3 active:scale-[0.99]"
+          >
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${catColor}">${catLabel}</span>
+                <span class="text-lg font-black text-amber-800">$${item.price}</span>
+              </div>
+              <h3 class="text-base font-black text-stone-800 group-hover:text-amber-800 transition leading-snug">
+                ${escapeHtml(item.name)}
+              </h3>
+              <p class="text-xs text-stone-500 mt-1 leading-relaxed">${escapeHtml(item.desc)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+              <span class="text-[11px] font-semibold text-amber-700">
+                ${item.tag ? `<i class="fa-solid fa-circle-info mr-1"></i>${escapeHtml(item.tag)}` : '&nbsp;'}
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-amber-50 group-hover:bg-amber-700 text-amber-800 group-hover:text-white text-xs font-bold transition flex items-center gap-1">
+                <i class="fa-solid fa-plus"></i> 選購
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Bind card click events
+      document.querySelectorAll('.menu-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const drinkId = card.getAttribute('data-drink-id');
+          const drink = MENU_ITEMS.find(d => d.id === drinkId);
+          if (drink) openOrderModal(drink, null);
+        });
+      });
+    }
+
+    // --- 6. Modal Logic ---
+    function openOrderModal(drink, existingOrder = null) {
+      selectedDrink = drink;
+      editingOrderId = existingOrder ? existingOrder.id : null;
+
+      document.getElementById('modal-category-badge').textContent = CATEGORIES[drink.category].label;
+      document.getElementById('modal-drink-name').textContent = `${drink.name}  ($${drink.price})`;
+      document.getElementById('modal-drink-desc').textContent = drink.desc;
+
+      // Nickname prefill
+      const globalNick = document.getElementById('global-nickname').value.trim();
+      document.getElementById('modal-nickname').value = existingOrder ? (existingOrder.nickname || '') : globalNick;
+
+      // Allowed options
+      const allowedIce = getAllowedIceOptions(drink);
+      const allowedSugar = getAllowedSugarOptions(drink);
+
+      document.getElementById('modal-ice-hint').textContent =
+        drink.iceRule === 'fixed' ? '此飲品冰塊固定' :
+        drink.iceRule === 'min_micro' || drink.iceRule === 'cold_min_micro' ? '最少冰量微冰' :
+        drink.iceRule === 'cold_only' ? '限冷飲' : '';
+
+      document.getElementById('modal-sugar-hint').textContent =
+        drink.sugarRule === 'fixed' ? '此飲品甜度固定' :
+        drink.sugarRule === 'none_or_micro' ? '僅提供無糖/微糖' : '';
+
+      // Default selections
+      modalIce = existingOrder && allowedIce.includes(existingOrder.ice)
+        ? existingOrder.ice
+        : allowedIce.includes('微冰') ? '微冰' : allowedIce[0];
+
+      modalSugar = existingOrder && allowedSugar.includes(existingOrder.sugar)
+        ? existingOrder.sugar
+        : allowedSugar.includes('微糖') ? '微糖' : allowedSugar[0];
+
+      modalToppings = existingOrder && Array.isArray(existingOrder.toppings)
+        ? [...existingOrder.toppings]
+        : [];
+
+      document.getElementById('modal-qty').value = existingOrder ? (existingOrder.quantity || 1) : 1;
+      document.getElementById('modal-note').value = existingOrder ? (existingOrder.note || '') : '';
+      document.getElementById('modal-submit-text').textContent = existingOrder ? '儲存修改' : '確認加入訂單';
+
+      renderModalOptions(allowedIce, allowedSugar);
+      updateModalSubtotal();
+
+      const modal = document.getElementById('order-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOrderModal() {
+      const modal = document.getElementById('order-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      selectedDrink = null;
+      editingOrderId = null;
+    }
+
+    function renderModalOptions(allowedIce, allowedSugar) {
+      // Ice buttons
+      const iceContainer = document.getElementById('modal-ice-options');
+      iceContainer.innerHTML = allowedIce.map(opt => {
+        const active = modalIce === opt;
+        return `
+          <button type="button" data-ice="${opt}" class="ice-opt-btn py-2 px-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-amber-800 text-white border-amber-800 shadow-sm' : 'bg-white text-stone-600 border-stone-200 hover:bg-amber-50'}">
+            ${opt}
+          </button>
+        `;
+      }).join('');
+
+      iceContainer.querySelectorAll('.ice-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          modalIce = btn.getAttribute('data-ice');
+          renderModalOptions(allowedIce, allowedSugar);
+        });
+      });
+
+      // Sugar buttons
+      const sugarContainer = document.getElementById('modal-sugar-options');
+      sugarContainer.innerHTML = allowedSugar.map(opt => {
+        const active = modalSugar === opt;
+        return `
+          <button type="button" data-sugar="${opt}" class="sugar-opt-btn py-2 px-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-amber-800 text-white border-amber-800 shadow-sm' : 'bg-white text-stone-600 border-stone-200 hover:bg-amber-50'}">
+            ${opt}
+          </button>
+        `;
+      }).join('');
+
+      sugarContainer.querySelectorAll('.sugar-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          modalSugar = btn.getAttribute('data-sugar');
+          renderModalOptions(allowedIce, allowedSugar);
+        });
+      });
+
+      // Toppings
+      const toppingsContainer = document.getElementById('modal-toppings-options');
+      toppingsContainer.innerHTML = TOPPINGS.map(t => {
+        const active = modalToppings.includes(t.name);
+        return `
+          <button type="button" data-topping="${t.name}" class="topping-opt-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-between ${active ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm' : 'bg-white text-stone-600 border-stone-200 hover:bg-emerald-50'}">
+            <span>${t.name}</span>
+            <span>+$${t.price}</span>
+          </button>
+        `;
+      }).join('');
+
+      toppingsContainer.querySelectorAll('.topping-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-topping');
+          if (modalToppings.includes(name)) {
+            modalToppings = modalToppings.filter(x => x !== name);
+          } else {
+            modalToppings.push(name);
+          }
+          renderModalOptions(allowedIce, allowedSugar);
+          updateModalSubtotal();
+        });
+      });
+    }
+
+    function updateModalSubtotal() {
+      if (!selectedDrink) return;
+      const qty = parseInt(document.getElementById('modal-qty').value, 10) || 1;
+      const toppingPrice = modalToppings.reduce((sum, name) => {
+        const found = TOPPINGS.find(t => t.name === name);
+        return sum + (found ? found.price : 0);
+      }, 0);
+      const unitTotal = selectedDrink.price + toppingPrice;
+      document.getElementById('modal-subtotal').textContent = unitTotal * qty;
+    }
+
+    async function handleOrderSubmit() {
+      const nickname = document.getElementById('modal-nickname').value.trim();
+      if (!nickname) {
+        showToast('請先輸入您的暱稱，才知道哪杯是您點的喔！', 'error');
+        document.getElementById('modal-nickname').focus();
+        return;
+      }
+
+      // Save nickname to top bar for convenience
+      document.getElementById('global-nickname').value = nickname;
+
+      const qty = Math.max(1, parseInt(document.getElementById('modal-qty').value, 10) || 1);
+      const note = document.getElementById('modal-note').value.trim();
+      const toppingPrice = modalToppings.reduce((sum, name) => {
+        const found = TOPPINGS.find(t => t.name === name);
+        return sum + (found ? found.price : 0);
+      }, 0);
+      const unitPrice = selectedDrink.price + toppingPrice;
+      const totalPrice = unitPrice * qty;
+
+      const payload = {
+        nickname,
+        drinkId: selectedDrink.id,
+        drinkName: selectedDrink.name,
+        basePrice: selectedDrink.price,
+        ice: modalIce,
+        sugar: modalSugar,
+        toppings: [...modalToppings],
+        toppingPrice,
+        quantity: qty,
+        unitPrice,
+        totalPrice,
+        note,
+        updatedAt: Date.now()
+      };
+
+      const submitBtn = document.getElementById('modal-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-70');
+
+      try {
+        if (useLocalStorage || !ordersCollectionRef || !currentUser) {
+          if (editingOrderId) {
+            const idx = allOrders.findIndex(o => o.id === editingOrderId);
+            if (idx !== -1) {
+              allOrders[idx] = { ...allOrders[idx], ...payload };
+            }
+            showToast(`已更新「${nickname}」的 ${selectedDrink.name} 訂單！`);
+          } else {
+            payload.id = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            payload.createdAt = Date.now();
+            allOrders.unshift(payload);
+            showToast(`已加入「${nickname}」的 ${selectedDrink.name} ×${qty}！`);
+          }
+          saveToLocalStorage();
+          renderOrders();
+          closeOrderModal();
+          return;
+        }
+
+        if (editingOrderId) {
+          const docRef = doc(ordersCollectionRef, editingOrderId);
+          await updateDoc(docRef, payload);
+          showToast(`已更新「${nickname}」的 ${selectedDrink.name} 訂單！`);
+        } else {
+          payload.createdAt = Date.now();
+          payload.createdBy = currentUser.uid;
+          await addDoc(ordersCollectionRef, payload);
+          showToast(`已加入「${nickname}」的 ${selectedDrink.name} ×${qty}！`);
+        }
+        closeOrderModal();
+      } catch (err) {
+        console.error('Save order error:', err);
+        showToast('儲存訂單失敗，請稍後再試。', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-70');
+      }
+    }
+
+    // --- 7. Render Orders Table & Aggregation ---
+    function renderOrders() {
+      const emptyEl = document.getElementById('orders-empty');
+      const tableCard = document.getElementById('orders-table-card');
+      const aggCard = document.getElementById('drink-aggregation-card');
+
+      // Overall totals (unfiltered)
+      const totalCupsAll = allOrders.reduce((s, o) => s + (o.quantity || 1), 0);
+      const totalAmountAll = allOrders.reduce((s, o) => s + (o.totalPrice || 0), 0);
+      const uniquePeople = new Set(allOrders.map(o => (o.nickname || '').trim()).filter(Boolean)).size;
+
+      document.getElementById('header-total-cups').textContent = totalCupsAll;
+      document.getElementById('stat-total-cups').textContent = totalCupsAll;
+      document.getElementById('stat-total-amount').textContent = totalAmountAll;
+      document.getElementById('stat-total-people').textContent = uniquePeople;
+
+      if (allOrders.length === 0) {
+        emptyEl.classList.remove('hidden');
+        tableCard.classList.add('hidden');
+        aggCard.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      tableCard.classList.remove('hidden');
+      aggCard.classList.remove('hidden');
+
+      const kw = filterKeyword.toLowerCase();
+      const filtered = kw
+        ? allOrders.filter(o =>
+            (o.nickname || '').toLowerCase().includes(kw) ||
+            (o.drinkName || '').toLowerCase().includes(kw)
+          )
+        : allOrders;
+
+      const tbody = document.getElementById('orders-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-stone-400 text-sm">
+              找不到符合「${escapeHtml(filterKeyword)}」的訂購紀錄
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = filtered.map(order => {
+          const toppingsStr = Array.isArray(order.toppings) && order.toppings.length > 0
+            ? order.toppings.join('、')
+            : '';
+          return `
+            <tr class="hover:bg-amber-50/40 transition">
+              <td class="py-3.5 px-4 font-bold text-stone-800 whitespace-nowrap">
+                ${escapeHtml(order.nickname)}
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="font-bold text-stone-800">${escapeHtml(order.drinkName)}</div>
+                <div class="text-[11px] text-stone-400">單價 $${order.unitPrice || order.basePrice}</div>
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 text-xs font-bold border border-sky-200/70">${escapeHtml(order.ice)}</span>
+                <span class="inline-block px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 text-xs font-bold border border-amber-200/70 ml-1">${escapeHtml(order.sugar)}</span>
+              </td>
+              <td class="py-3.5 px-4 text-xs text-stone-600">
+                ${toppingsStr ? `<div class="font-medium text-emerald-700">+ ${escapeHtml(toppingsStr)}</div>` : ''}
+                ${order.note ? `<div class="text-stone-500 mt-0.5">備註：${escapeHtml(order.note)}</div>` : (!toppingsStr ? '<span class="text-stone-300">-</span>' : '')}
+              </td>
+              <td class="py-3.5 px-4 text-center font-black text-stone-800 whitespace-nowrap">
+                ${order.quantity || 1}
+              </td>
+              <td class="py-3.5 px-4 text-right font-black text-amber-800 whitespace-nowrap">
+                $${order.totalPrice || 0}
+              </td>
+              <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button data-edit-id="${order.id}" class="btn-edit-order px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition" title="修改">
+                    <i class="fa-solid fa-pen"></i> 修改
+                  </button>
+                  <button data-delete-id="${order.id}" class="btn-delete-order px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition" title="刪除">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const filteredCups = filtered.reduce((s, o) => s + (o.quantity || 1), 0);
+      const filteredAmount = filtered.reduce((s, o) => s + (o.totalPrice || 0), 0);
+      document.getElementById('tfoot-total-cups').textContent = `${filteredCups} 杯`;
+      document.getElementById('tfoot-total-amount').textContent = `$${filteredAmount}`;
+
+      // Bind Edit & Delete
+      document.querySelectorAll('.btn-edit-order').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-edit-id');
+          const order = allOrders.find(o => o.id === id);
+          if (!order) return;
+          const drink = MENU_ITEMS.find(d => d.id === order.drinkId) || MENU_ITEMS.find(d => d.name === order.drinkName);
+          if (drink) {
+            openOrderModal(drink, order);
+          } else {
+            showToast('找不到對應的菜單品項，請直接刪除後重新點餐。', 'error');
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-delete-order').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-id');
+          const order = allOrders.find(o => o.id === id);
+          if (!order) return;
+          pendingDeleteOrderId = id;
+          document.getElementById('delete-modal-desc').textContent =
+            `確定要刪除「${order.nickname}」點的「${order.drinkName} ×${order.quantity}（$${order.totalPrice}）」嗎？`;
+          const delModal = document.getElementById('delete-modal');
+          delModal.classList.remove('hidden');
+          delModal.classList.add('flex');
+        });
+      });
+
+      // Aggregation by Drink + Ice + Sugar + Toppings
+      const aggMap = new Map();
+      allOrders.forEach(o => {
+        const toppingsKey = Array.isArray(o.toppings) && o.toppings.length > 0
+          ? [...o.toppings].sort().join('、')
+          : '';
+        const key = `${o.drinkName}｜${o.ice}/${o.sugar}${toppingsKey ? `｜加:${toppingsKey}` : ''}`;
+        aggMap.set(key, (aggMap.get(key) || 0) + (o.quantity || 1));
+      });
+
+      const aggList = document.getElementById('drink-aggregation-list');
+      aggList.innerHTML = Array.from(aggMap.entries()).map(([label, count]) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80">
+          <span class="text-stone-700 font-medium truncate" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+          <span class="px-2 py-0.5 rounded-lg bg-amber-800 text-white font-black text-xs shrink-0">${count} 杯</span>
+        </div>
+      `).join('');
+    }
+
+    // --- 8. Copy Summary to Clipboard (using document.execCommand for iframe safety) ---
+    function copySummaryText() {
+      if (allOrders.length === 0) {
+        showToast('目前沒有訂單可以複製。', 'info');
+        return;
+      }
+      const totalCups = allOrders.reduce((s, o) => s + (o.quantity || 1), 0);
+      const totalAmount = allOrders.reduce((s, o) => s + (o.totalPrice || 0), 0);
+
+      let text = `【一手私藏世界紅茶 鳳山中山西店 團購清單】\n`;
+      text += `電話：07-7991992\n`;
+      text += `------------------------\n`;
+      allOrders.forEach((o, idx) => {
+        const top = Array.isArray(o.toppings) && o.toppings.length > 0 ? ` +${o.toppings.join('、')}` : '';
+        const note = o.note ? ` (${o.note})` : '';
+        text += `${idx + 1}. ${o.nickname}：${o.drinkName} [${o.ice}/${o.sugar}]${top}${note} x${o.quantity} = $${o.totalPrice}\n`;
+      });
+      text += `------------------------\n`;
+      text += `總計：${totalCups} 杯 / 共 $${totalAmount} 元`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製完整訂購清單，可直接貼到 LINE 群組！');
+      } catch (e) {
+        showToast('複製失敗，請手動選取表格複製。', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // --- 9. Event Bindings ---
+    document.addEventListener('DOMContentLoaded', () => {
+      renderMenu();
+      initFirebase();
+
+      // Category tabs
+      document.querySelectorAll('.cat-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          activeCategory = tab.getAttribute('data-category');
+          document.querySelectorAll('.cat-tab').forEach(t => {
+            t.className = 'cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition bg-white text-stone-600 hover:bg-amber-50 border border-stone-200';
+          });
+          tab.className = 'cat-tab active px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition bg-amber-800 text-white shadow-sm';
+          renderMenu();
+        });
+      });
+
+      // Scroll buttons
+      document.getElementById('btn-scroll-menu').addEventListener('click', () => {
+        document.getElementById('menu-section').scrollIntoView({ behavior: 'smooth' });
+      });
+      document.getElementById('btn-scroll-summary').addEventListener('click', () => {
+        document.getElementById('summary-section').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Modal controls
+      document.getElementById('modal-close-btn').addEventListener('click', closeOrderModal);
+      document.getElementById('order-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'order-modal') closeOrderModal();
+      });
+
+      document.getElementById('qty-minus').addEventListener('click', () => {
+        const input = document.getElementById('modal-qty');
+        const val = parseInt(input.value, 10) || 1;
+        if (val > 1) {
+          input.value = val - 1;
+          updateModalSubtotal();
+        }
+      });
+      document.getElementById('qty-plus').addEventListener('click', () => {
+        const input = document.getElementById('modal-qty');
+        const val = parseInt(input.value, 10) || 1;
+        if (val < 50) {
+          input.value = val + 1;
+          updateModalSubtotal();
+        }
+      });
+
+      document.getElementById('modal-submit-btn').addEventListener('click', handleOrderSubmit);
+
+      // Filter orders
+      document.getElementById('filter-orders-input').addEventListener('input', (e) => {
+        filterKeyword = e.target.value.trim();
+        renderOrders();
+      });
+
+      // Copy summary
+      document.getElementById('btn-copy-summary').addEventListener('click', copySummaryText);
+
+      // Delete modal controls
+      document.getElementById('delete-cancel-btn').addEventListener('click', () => {
+        pendingDeleteOrderId = null;
+        const delModal = document.getElementById('delete-modal');
+        delModal.classList.add('hidden');
+        delModal.classList.remove('flex');
+      });
+
+      document.getElementById('delete-confirm-btn').addEventListener('click', async () => {
+        if (!pendingDeleteOrderId) return;
+        try {
+          if (useLocalStorage || !ordersCollectionRef) {
+            allOrders = allOrders.filter(o => o.id !== pendingDeleteOrderId);
+            saveToLocalStorage();
+            renderOrders();
+            showToast('已刪除該筆訂單紀錄。');
+          } else {
+            await deleteDoc(doc(ordersCollectionRef, pendingDeleteOrderId));
+            showToast('已刪除該筆訂單紀錄。');
+          }
+        } catch (err) {
+          console.error('Delete error:', err);
+          showToast('刪除失敗，請稍後再試。', 'error');
+        } finally {
+          pendingDeleteOrderId = null;
+          const delModal = document.getElementById('delete-modal');
+          delModal.classList.add('hidden');
+          delModal.classList.remove('flex');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
