@@ -400,17 +400,8 @@
 
   <!-- Firebase & App Logic -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      doc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    // --- 0. n8n Webhook API Configuration ---
+    const N8N_WEBHOOK_URL = 'https://learning.n8n.tw/webhook/5d008b29-adce-43c0-b47d-65c0c95be04d';
 
     // --- 1. Menu Data (Digitized directly from the uploaded menu image) ---
     const CATEGORIES = {
@@ -471,13 +462,9 @@
     const ALL_SUGAR_OPTIONS = ['全糖', '少糖', '半糖', '微糖', '無糖'];
 
     // --- 2. State Management ---
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let ordersCollectionRef = null;
     let useLocalStorage = false;
     const LOCAL_STORAGE_KEY = 'yishou_drink_orders_v1';
-    let allOrders = []; // fetched from Firestore or localStorage
+    let allOrders = []; // fetched from n8n (Google Sheets) or localStorage
     let activeCategory = 'ALL';
     let filterKeyword = '';
 
@@ -489,7 +476,7 @@
     let modalSugar = '微糖';
     let modalToppings = [];
 
-    // --- 3. LocalStorage Helpers (Fallback when Firestore permissions are missing) ---
+    // --- 3. LocalStorage Helpers (Fallback when n8n is unreachable) ---
     function loadFromLocalStorage() {
       try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -511,77 +498,108 @@
       }
     }
 
-    // --- 4. Firebase Initialization (with automatic LocalStorage fallback) ---
-    async function initFirebase() {
+    // --- 4. n8n Webhook API Helper ---
+    async function callN8n(payload) {
+      const response = await fetch(N8N_WEBHOOK_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`n8n 回應錯誤 (HTTP ${response.status})`);
+      }
+
+      const text = await response.text();
+      if (!text) return null;
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          throw new Error('Firebase config not found');
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
+    }
+
+    async function fetchOrdersFromN8n() {
+      try {
+        const data = await callN8n({ action: 'list' });
+        useLocalStorage = false;
+
+        // 相容多種 n8n 回傳格式：直接陣列、{ orders: [...] } 或 { data: [...] }
+        let list = [];
+        if (Array.isArray(data)) {
+          list = data;
+        } else if (data && Array.isArray(data.orders)) {
+          list = data.orders;
+        } else if (data && Array.isArray(data.data)) {
+          list = data.data;
         }
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
 
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        currentUser = auth.currentUser;
+        // 將 Google Sheets 欄位標準化（支援字串格式的 toppings / 數字轉型）
+        allOrders = list
+          .filter(row => row && (row.id || row.orderId || row.drinkName || row.nickname))
+          .map(row => ({
+            id: String(row.id || row.orderId || ''),
+            nickname: row.nickname || '',
+            drinkId: row.drinkId || '',
+            drinkName: row.drinkName || '',
+            basePrice: Number(row.basePrice) || 0,
+            ice: row.ice || '',
+            sugar: row.sugar || '',
+            toppings: Array.isArray(row.toppings)
+              ? row.toppings
+              : (typeof row.toppings === 'string' && row.toppings.trim()
+                  ? row.toppings.split(/[、,]/).map(s => s.trim()).filter(Boolean)
+                  : []),
+            toppingPrice: Number(row.toppingPrice) || 0,
+            quantity: Number(row.quantity) || 1,
+            unitPrice: Number(row.unitPrice) || Number(row.basePrice) || 0,
+            totalPrice: Number(row.totalPrice) || 0,
+            note: row.note || '',
+            createdAt: Number(row.createdAt) || Date.now(),
+            updatedAt: Number(row.updatedAt) || Date.now()
+          }));
 
-        if (!currentUser) {
-          throw new Error('No authenticated user');
-        }
-
-        // Strict public data path
-        ordersCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'drinkOrders');
-
-        // Real-time listener (NO orderBy/where to avoid index issues)
-        onSnapshot(
-          ordersCollectionRef,
-          (snapshot) => {
-            useLocalStorage = false;
-            allOrders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-            // Sort in JS memory by createdAt descending (newest first)
-            allOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            document.getElementById('orders-loading').classList.add('hidden');
-            renderOrders();
-          },
-          (error) => {
-            console.warn('Firestore unavailable, switching to local storage:', error.message);
-            useLocalStorage = true;
-            loadFromLocalStorage();
-            showToast('雲端權限受限，已自動切換為本機記憶模式（可正常點餐與修改）。', 'info');
-          }
-        );
+        allOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        saveToLocalStorage();
+        document.getElementById('orders-loading').classList.add('hidden');
+        renderOrders();
       } catch (err) {
-        console.warn('Firebase init skipped, using local storage:', err.message);
+        console.warn('n8n list failed, using localStorage fallback:', err.message);
         useLocalStorage = true;
         loadFromLocalStorage();
       }
     }
 
-    // --- 4. Helper Functions ---
+    // --- 5. Helper Functions ---
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-stone-800' : 'bg-emerald-700';
-      const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
-      el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 animate-fade-in pointer-events-auto`;
-      el.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${escapeHtml(message)}</span>`;
-      container.appendChild(el);
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-amber-700 text-white'
+        : 'bg-emerald-700 text-white';
+      const iconClass = type === 'error'
+        ? 'fa-circle-exclamation'
+        : type === 'info'
+        ? 'fa-circle-info'
+        : 'fa-circle-check';
+
+      toast.className = `pointer-events-auto ${bgClass} px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-medium animate-fade-in`;
+      toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
       setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(6px)';
-        el.style.transition = 'all 0.25s ease';
-        setTimeout(() => el.remove(), 250);
-      }, 3000);
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
     }
 
     function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -817,6 +835,7 @@
       const totalPrice = unitPrice * qty;
 
       const payload = {
+        id: editingOrderId || ('ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
         nickname,
         drinkId: selectedDrink.id,
         drinkName: selectedDrink.name,
@@ -824,6 +843,7 @@
         ice: modalIce,
         sugar: modalSugar,
         toppings: [...modalToppings],
+        toppingsText: modalToppings.join('、'), // 方便直接寫入 Google Sheet 儲存格
         toppingPrice,
         quantity: qty,
         unitPrice,
@@ -837,35 +857,33 @@
       submitBtn.classList.add('opacity-70');
 
       try {
-        if (useLocalStorage || !ordersCollectionRef || !currentUser) {
-          if (editingOrderId) {
-            const idx = allOrders.findIndex(o => o.id === editingOrderId);
-            if (idx !== -1) {
-              allOrders[idx] = { ...allOrders[idx], ...payload };
-            }
-            showToast(`已更新「${nickname}」的 ${selectedDrink.name} 訂單！`);
-          } else {
-            payload.id = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-            payload.createdAt = Date.now();
-            allOrders.unshift(payload);
-            showToast(`已加入「${nickname}」的 ${selectedDrink.name} ×${qty}！`);
-          }
-          saveToLocalStorage();
-          renderOrders();
-          closeOrderModal();
-          return;
+        const action = editingOrderId ? 'update' : 'add';
+        if (!editingOrderId) {
+          payload.createdAt = Date.now();
         }
 
+        // 呼叫 n8n Webhook
+        try {
+          await callN8n({ action, ...payload });
+          useLocalStorage = false;
+        } catch (n8nErr) {
+          console.warn('n8n write failed, fallback to localStorage:', n8nErr.message);
+          useLocalStorage = true;
+        }
+
+        // 同步更新前端畫面
         if (editingOrderId) {
-          const docRef = doc(ordersCollectionRef, editingOrderId);
-          await updateDoc(docRef, payload);
+          const idx = allOrders.findIndex(o => o.id === editingOrderId);
+          if (idx !== -1) {
+            allOrders[idx] = { ...allOrders[idx], ...payload };
+          }
           showToast(`已更新「${nickname}」的 ${selectedDrink.name} 訂單！`);
         } else {
-          payload.createdAt = Date.now();
-          payload.createdBy = currentUser.uid;
-          await addDoc(ordersCollectionRef, payload);
+          allOrders.unshift(payload);
           showToast(`已加入「${nickname}」的 ${selectedDrink.name} ×${qty}！`);
         }
+        saveToLocalStorage();
+        renderOrders();
         closeOrderModal();
       } catch (err) {
         console.error('Save order error:', err);
@@ -1054,7 +1072,7 @@
     // --- 9. Event Bindings ---
     document.addEventListener('DOMContentLoaded', () => {
       renderMenu();
-      initFirebase();
+      fetchOrdersFromN8n();
 
       // Category tabs
       document.querySelectorAll('.cat-tab').forEach(tab => {
@@ -1121,15 +1139,15 @@
       document.getElementById('delete-confirm-btn').addEventListener('click', async () => {
         if (!pendingDeleteOrderId) return;
         try {
-          if (useLocalStorage || !ordersCollectionRef) {
-            allOrders = allOrders.filter(o => o.id !== pendingDeleteOrderId);
-            saveToLocalStorage();
-            renderOrders();
-            showToast('已刪除該筆訂單紀錄。');
-          } else {
-            await deleteDoc(doc(ordersCollectionRef, pendingDeleteOrderId));
-            showToast('已刪除該筆訂單紀錄。');
+          try {
+            await callN8n({ action: 'delete', id: pendingDeleteOrderId });
+          } catch (n8nErr) {
+            console.warn('n8n delete failed, fallback to localStorage:', n8nErr.message);
           }
+          allOrders = allOrders.filter(o => o.id !== pendingDeleteOrderId);
+          saveToLocalStorage();
+          renderOrders();
+          showToast('已刪除該筆訂單紀錄。');
         } catch (err) {
           console.error('Delete error:', err);
           showToast('刪除失敗，請稍後再試。', 'error');
